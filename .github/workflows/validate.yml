@@ -1,0 +1,19 @@
+name: Validate skills
+on: [push, pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check SKILL.md frontmatter
+        run: |
+          fail=0
+          for d in skills/*/; do
+            f="$d/SKILL.md"; n=$(basename "$d")
+            [ -f "$f" ] || { echo "::error::$n missing SKILL.md"; fail=1; continue; }
+            head -1 "$f" | grep -qx -- '---' || { echo "::error::$f no frontmatter"; fail=1; }
+            grep -qE "^name: $n\$" "$f" || { echo "::error::$f name must be $n"; fail=1; }
+            grep -qE '^description: .+' "$f" || { echo "::error::$f missing description"; fail=1; }
+            [ -f "$d/README.md" ] || { echo "::error::$n missing README.md"; fail=1; }
+          done
+          exit $fail
